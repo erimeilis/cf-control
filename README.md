@@ -54,9 +54,12 @@ purge:
 ### Create API Token
 
 1. Go to [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens)
-2. Create token with permissions:
-   - Zone:Read
-   - Zone:Cache Purge
+2. Click "Create Token" → "Create Custom Token"
+3. Add two permission rows:
+   - **Zone** → **Zone** → **Read**
+   - **Zone** → **Cache Purge** → **Purge**
+4. Zone Resources: Include → All zones (or select specific zones)
+5. Click "Continue to summary" → "Create Token"
 
 ## Usage
 
