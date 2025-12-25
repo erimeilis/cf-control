@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Cloudflare multi-account management CLI for listing zones and purging cache"
 readme = "README.md"
 license = { text = "MIT" }
-requires-python = ">=3.14"
+requires-python = ">=3.13"
 authors = [{ name = "BetaCompany" }]
 keywords = ["cloudflare", "cache", "cdn", "cli", "zones"]
 classifiers = [
@@ -15,7 +15,7 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.13",
     "Topic :: Internet :: WWW/HTTP",
     "Topic :: System :: Systems Administration",
     "Topic :: Utilities",
@@ -50,14 +50,14 @@ build-backend = "hatchling.build"
 packages = ["src/cf_control"]
 
 [tool.ruff]
-target-version = "py314"
+target-version = "py313"
 line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "N", "W", "UP", "B", "C4", "SIM"]
 
 [tool.mypy]
-python_version = "3.14"
+python_version = "3.13"
 strict = true
 warn_return_any = true
 warn_unused_ignores = true

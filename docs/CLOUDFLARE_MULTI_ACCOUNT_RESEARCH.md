@@ -384,10 +384,14 @@ except cloudflare.APIError as e:
 
 > **Last Updated**: December 25, 2025 (verified from PyPI/npm registry)
 
-### Python CLI (Python 3.14+)
+### Python CLI (Python 3.13+)
+
+> **Note**: Python 3.13 is required. The cloudflare SDK's pydantic dependency
+> does not yet support Python 3.14.
+
 ```toml
 [project]
-requires-python = ">=3.14"
+requires-python = ">=3.13"
 dependencies = [
     "cloudflare>=4.3.1",       # Official SDK
     "click>=8.3.1",            # CLI framework
