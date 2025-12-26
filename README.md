@@ -1,6 +1,9 @@
 # CF-Control
 
-Cloudflare multi-account management CLI for listing zones and purging cache across multiple accounts.
+Cloudflare multi-account management tool for listing zones and purging cache across multiple accounts.
+
+- **CLI**: Python command-line tool for terminal usage
+- **Web**: [SvelteKit web interface](web/README.md) deployed as Cloudflare Worker
 
 ## Features
 

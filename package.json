@@ -1,0 +1,16 @@
+{
+  "name": "cf-control",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "deploy": "node scripts/deploy.js",
+    "db:migrate": "node scripts/apply-migrations.js --local",
+    "db:migrate:preview": "node scripts/apply-migrations.js --preview",
+    "db:migrate:prod": "node scripts/apply-migrations.js"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

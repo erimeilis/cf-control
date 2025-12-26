@@ -53,6 +53,18 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-# Temp files
-*.png
-*.svg
+# Node.js
+node_modules/
+
+# Cloudflare
+.wrangler/
+.dev.vars
+wrangler.toml
+
+# SvelteKit
+.svelte-kit/
+
+# Claude-specific (not needed in repo)
+.claude/
+docs/
+claude.md

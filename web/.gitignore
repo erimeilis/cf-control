@@ -1,0 +1,23 @@
+# Build outputs
+.svelte-kit
+.wrangler
+build
+dist
+
+# Dependencies
+node_modules
+
+# Environment files
+.env
+.env.local
+.dev.vars
+
+# Generated config
+wrangler.toml
+
+# IDE
+.vscode
+.idea
+
+# OS
+.DS_Store

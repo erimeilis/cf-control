@@ -1,0 +1,179 @@
+# CF-Control Web Interface
+
+SvelteKit-based web interface for Cloudflare multi-account management, deployed as a Cloudflare Worker.
+
+## Features
+
+- Google OAuth authentication with admin whitelist
+- Dashboard with zone statistics
+- Zone listing with search/filter
+- Cache purge (all or by URL)
+
+## Prerequisites
+
+- Node.js 20+
+- Cloudflare account with Workers enabled
+- Google OAuth credentials
+
+## Setup
+
+### 1. Install Dependencies
+
+```bash
+# From project root
+npm install
+cd web && npm install
+```
+
+### 2. Configure Google OAuth
+
+1. Go to [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
+2. Create OAuth 2.0 Client ID (Web application)
+3. Add authorized origins:
+   - `http://localhost:5173` (development)
+   - `https://your-domain.com` (production)
+4. Add authorized redirect URIs:
+   - `http://localhost:5173/api/auth/callback/google`
+   - `https://your-domain.com/api/auth/callback/google`
+
+### 3. Configure Cloudflare API Tokens
+
+Create tokens for each account you want to manage:
+1. Go to [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens)
+2. Create Custom Token with permissions:
+   - **Zone** → **Zone** → **Read**
+   - **Zone** → **Cache Purge** → **Purge**
+3. Store tokens in JSON format for `CF_TOKENS`
+
+### 4. Environment Setup
+
+**For Development:**
+```bash
+cp ../.env.local.example ../.env.local
+# Edit .env.local with your values
+```
+
+**For Production:**
+```bash
+cp ../.env.example ../.env
+# Edit .env with your values
+```
+
+### Environment Variables
+
+| Variable | Description |
+|----------|-------------|
+| `BASE_URL` | Application URL (e.g., `https://cf-control.example.com`) |
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
+| `BETTER_AUTH_SECRET` | Random secret for session encryption (min 32 chars) |
+| `ADMIN_EMAILS` | Comma-separated list of allowed admin emails |
+| `CF_TOKENS` | JSON array of account tokens (see below) |
+
+**CF_TOKENS Format:**
+```json
+[
+  {"name": "Personal", "token": "your_cf_api_token"},
+  {"name": "Work", "token": "another_token"}
+]
+```
+
+## Development
+
+```bash
+# From project root
+npm run dev
+
+# Opens http://localhost:5173
+```
+
+The dev script will:
+- Update wrangler to latest version
+- Generate wrangler.toml from template
+- Create .dev.vars from .env.local
+- Apply D1 migrations locally
+- Start the dev server with CF bindings
+
+## Deployment
+
+```bash
+# From project root
+npm run deploy
+```
+
+The deploy script will:
+1. Update wrangler to latest version
+2. Load environment from .env
+3. Create D1 database if needed
+4. Create KV namespace if needed
+5. Generate wrangler.toml with correct IDs
+6. Upload secrets to Cloudflare
+7. Run database migrations
+8. Build and deploy the worker
+
+### Manual Deployment Steps
+
+If you need to deploy manually:
+
+```bash
+cd web
+
+# Build
+npm run build
+
+# Deploy
+wrangler deploy
+```
+
+## Database
+
+The app uses Cloudflare D1 with the following tables:
+- `user` - User accounts (Better Auth)
+- `session` - Active sessions
+- `account` - OAuth provider links
+- `verification` - Email verification tokens
+- `admin_users` - Secondary admin management
+
+### Migrations
+
+```bash
+# Apply to local D1
+npm run db:migrate
+
+# Apply to production D1
+npm run db:migrate:prod
+```
+
+## Architecture
+
+```
+web/
+├── src/
+│   ├── lib/
+│   │   └── server/
+│   │       ├── auth.ts      # Better Auth config
+│   │       ├── db.ts        # Drizzle D1 setup
+│   │       ├── schema.ts    # Database schema
+│   │       └── cloudflare.ts # CF API client
+│   ├── routes/
+│   │   ├── login/           # OAuth login
+│   │   ├── logout/          # Session termination
+│   │   ├── dashboard/       # Stats overview
+│   │   ├── zones/           # Zone listing
+│   │   ├── purge/           # Cache purge
+│   │   └── api/auth/        # Better Auth endpoints
+│   ├── app.css              # Tailwind CSS
+│   └── app.html             # HTML template
+├── static/
+│   └── favicon.svg
+├── wrangler.toml.template   # Cloudflare config template
+└── package.json
+```
+
+## Tech Stack
+
+- **Framework**: SvelteKit 2.x with Svelte 5
+- **Styling**: Tailwind CSS 4
+- **Auth**: Better Auth with Google OAuth
+- **Database**: Cloudflare D1 with Drizzle ORM
+- **Deployment**: Cloudflare Workers via adapter-cloudflare
