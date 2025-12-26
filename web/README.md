@@ -27,14 +27,24 @@ cd web && npm install
 
 ### 2. Configure Google OAuth
 
-1. Go to [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
-2. Create OAuth 2.0 Client ID (Web application)
-3. Add authorized origins:
-   - `http://localhost:5173` (development)
-   - `https://your-domain.com` (production)
-4. Add authorized redirect URIs:
-   - `http://localhost:5173/api/auth/callback/google`
-   - `https://your-domain.com/api/auth/callback/google`
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Create a new project or select existing one
+3. **Enable APIs**: Go to "APIs & Services" → "Library" → Search and enable "Google+ API"
+4. **Configure Consent Screen**: Go to "APIs & Services" → "OAuth consent screen"
+   - Choose "External" user type
+   - Fill in app name, user support email, developer contact
+   - Add scopes: `email`, `profile`, `openid`
+   - Add your email to test users (while in testing mode)
+5. **Create Credentials**: Go to "APIs & Services" → "Credentials"
+   - Click "Create Credentials" → "OAuth client ID"
+   - Application type: "Web application"
+   - Authorized JavaScript origins:
+     - `http://localhost:5173` (development)
+     - `https://your-domain.com` (production)
+   - Authorized redirect URIs:
+     - `http://localhost:5173/api/auth/callback/google`
+     - `https://your-domain.com/api/auth/callback/google`
+   - Copy the Client ID and Client Secret
 
 ### 3. Configure Cloudflare API Tokens
 
