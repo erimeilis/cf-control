@@ -1,10 +1,11 @@
 {
   "name": "cf-control-web",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "wrangler dev",
+    "dev": "node scripts/dev.js",
+    "dev:wrangler": "wrangler dev --port 5173",
     "dev:vite": "vite dev",
     "build": "vite build",
     "preview": "wrangler pages dev .svelte-kit/cloudflare",

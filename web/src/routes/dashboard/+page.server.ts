@@ -3,7 +3,7 @@ import { redirect } from '@sveltejs/kit';
 import { getSession, isAdmin } from '$lib/server/auth';
 import { parseTokens, listAllZones } from '$lib/server/cloudflare';
 
-export const load: PageServerLoad = async ({ platform, cookies, parent }) => {
+export const load: PageServerLoad = async ({ platform, cookies }) => {
 	if (!platform?.env) {
 		throw redirect(302, '/login');
 	}
@@ -20,25 +20,21 @@ export const load: PageServerLoad = async ({ platform, cookies, parent }) => {
 		throw redirect(302, '/login?error=access_denied');
 	}
 
-	// Get zone stats
+	// Get tokens for zone fetching
 	const tokens = parseTokens(platform.env.CF_TOKENS);
-	let zones: Awaited<ReturnType<typeof listAllZones>> = [];
 
-	try {
-		zones = await listAllZones(tokens);
-	} catch (error) {
+	// Return zones as a PROMISE (not awaited) for streaming
+	// This allows the page to render immediately with user data
+	// while zones load in the background
+	const zonesPromise = listAllZones(tokens).catch(error => {
 		console.error('Error fetching zones:', error);
-	}
-
-	const activeZones = zones.filter((z) => z.status === 'active').length;
-	const accounts = new Set(zones.map((z) => z.account)).size;
+		return [];
+	});
 
 	return {
 		user: session.user,
-		stats: {
-			totalZones: zones.length,
-			activeZones,
-			accounts: tokens.length || accounts
-		}
+		tokenCount: tokens.length,
+		// Stream this data - don't await it!
+		zones: zonesPromise
 	};
 };

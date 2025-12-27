@@ -20,29 +20,16 @@ export const load: PageServerLoad = async ({ platform, cookies }) => {
 	}
 
 	const tokens = parseTokens(platform.env.CF_TOKENS);
-	let zones: Awaited<ReturnType<typeof listAllZones>> = [];
 
-	try {
-		zones = await listAllZones(tokens);
-	} catch (error) {
+	// Return zones as promise for streaming
+	const zonesPromise = listAllZones(tokens).catch(error => {
 		console.error('Error fetching zones:', error);
-	}
-
-	// Group zones by account
-	const zonesByAccount = zones.reduce(
-		(acc, zone) => {
-			if (!acc[zone.account]) {
-				acc[zone.account] = [];
-			}
-			acc[zone.account].push(zone);
-			return acc;
-		},
-		{} as Record<string, typeof zones>
-	);
+		return [];
+	});
 
 	return {
 		user: session.user,
-		zones,
-		zonesByAccount
+		// Stream this - don't await!
+		zones: zonesPromise
 	};
 };

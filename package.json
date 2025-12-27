@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "setup": "node scripts/setup.js",
     "dev": "node scripts/dev.js",
     "deploy": "node scripts/deploy.js",
     "db:migrate": "node scripts/apply-migrations.js --local",

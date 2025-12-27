@@ -2,6 +2,8 @@
 	import type { PageData, ActionData } from './$types';
 	import { enhance } from '$app/forms';
 	import { untrack } from 'svelte';
+	import { zonesStore, type Zone } from '$lib/stores/zones';
+	import { Button, Select } from '$lib/components/ui';
 
 	let { data, form }: { data: PageData; form: ActionData } = $props();
 
@@ -9,6 +11,20 @@
 	let purgeType = $state<'all' | 'urls'>('all');
 	let urls = $state('');
 	let isSubmitting = $state(false);
+	let resolvedZones = $state<Zone[]>([]);
+
+	// Update cache when zones load
+	$effect(() => {
+		if (data.zones instanceof Promise) {
+			data.zones.then(zones => {
+				resolvedZones = zones;
+				zonesStore.setZones(zones);
+			});
+		}
+	});
+
+	// Get cached zones for instant display
+	const cached = zonesStore.getCached();
 
 	// Set initial zone from query param (only once)
 	$effect(() => {
@@ -20,53 +36,16 @@
 		}
 	});
 
-	const selectedZoneData = $derived(data.zones.find((z) => z.id === selectedZone));
+	const zones = $derived(resolvedZones.length > 0 ? resolvedZones : (cached || []));
+	const selectedZoneData = $derived(zones.find((z) => z.id === selectedZone));
+	const zonesLoaded = $derived(resolvedZones.length > 0 || (cached && cached.length > 0));
 </script>
 
 <svelte:head>
 	<title>Purge Cache - CF Control</title>
 </svelte:head>
 
-<div class="min-h-screen">
-	<!-- Header -->
-	<header class="border-b border-zinc-800 bg-zinc-900/50">
-		<div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
-			<h1 class="text-xl font-bold">CF Control</h1>
-			<div class="flex items-center gap-4">
-				<span class="text-sm text-zinc-400">{data.user?.email}</span>
-				<a
-					href="/logout"
-					class="rounded-lg bg-zinc-800 px-3 py-1.5 text-sm transition-colors hover:bg-zinc-700"
-				>
-					Logout
-				</a>
-			</div>
-		</div>
-	</header>
-
-	<!-- Navigation -->
-	<nav class="border-b border-zinc-800 bg-zinc-900/30">
-		<div class="mx-auto flex max-w-7xl gap-1 px-4">
-			<a
-				href="/dashboard"
-				class="border-b-2 border-transparent px-4 py-3 text-sm font-medium text-zinc-400 hover:text-zinc-200"
-			>
-				Dashboard
-			</a>
-			<a
-				href="/zones"
-				class="border-b-2 border-transparent px-4 py-3 text-sm font-medium text-zinc-400 hover:text-zinc-200"
-			>
-				Zones
-			</a>
-			<a
-				href="/purge"
-				class="border-b-2 border-orange-500 px-4 py-3 text-sm font-medium text-orange-500"
-			>
-				Purge Cache
-			</a>
-		</div>
-	</nav>
+<div>
 
 	<!-- Main Content -->
 	<main class="mx-auto max-w-2xl px-4 py-8">
@@ -99,18 +78,39 @@
 			<!-- Zone Selection -->
 			<div>
 				<label for="zone" class="mb-2 block text-sm font-medium text-zinc-300">Select Zone</label>
-				<select
-					id="zone"
-					name="zoneId"
-					bind:value={selectedZone}
-					required
-					class="w-full rounded-lg border border-zinc-700 bg-zinc-800 px-4 py-3 text-zinc-100 focus:border-orange-500 focus:outline-none focus:ring-1 focus:ring-orange-500"
-				>
-					<option value="">Choose a zone...</option>
-					{#each data.zones as zone}
-						<option value={zone.id}>{zone.name} ({zone.account})</option>
-					{/each}
-				</select>
+				{#await data.zones}
+					{#if cached && cached.length > 0}
+						<Select
+							id="zone"
+							name="zoneId"
+							bind:value={selectedZone}
+							required
+							class="w-full opacity-60"
+						>
+							<option value="">Choose a zone...</option>
+							{#each cached as zone}
+								<option value={zone.id}>{zone.name} ({zone.account})</option>
+							{/each}
+						</Select>
+						<p class="mt-1 text-xs text-zinc-600">Loading fresh data...</p>
+					{:else}
+						<div class="h-10 w-full animate-pulse rounded-lg bg-zinc-800"></div>
+						<p class="mt-1 text-xs text-zinc-500">Loading zones...</p>
+					{/if}
+				{:then loadedZones}
+					<Select
+						id="zone"
+						name="zoneId"
+						bind:value={selectedZone}
+						required
+						class="w-full"
+					>
+						<option value="">Choose a zone...</option>
+						{#each loadedZones as zone}
+							<option value={zone.id}>{zone.name} ({zone.account})</option>
+						{/each}
+					</Select>
+				{/await}
 				{#if selectedZoneData}
 					<p class="mt-1 text-xs text-zinc-500">Zone ID: {selectedZoneData.id}</p>
 				{/if}
@@ -194,34 +194,34 @@
 			{/if}
 
 			<!-- Submit Button -->
-			<button
+			<Button
 				type="submit"
-				disabled={!selectedZone || isSubmitting}
-				class="w-full rounded-lg bg-red-600 px-4 py-3 font-medium text-white transition-colors hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+				variant="destructive"
+				size="lg"
+				disabled={!selectedZone || isSubmitting || !zonesLoaded}
+				class="w-full"
 			>
 				{#if isSubmitting}
-					<span class="flex items-center justify-center gap-2">
-						<svg class="h-5 w-5 animate-spin" fill="none" viewBox="0 0 24 24">
-							<circle
-								class="opacity-25"
-								cx="12"
-								cy="12"
-								r="10"
-								stroke="currentColor"
-								stroke-width="4"
-							></circle>
-							<path
-								class="opacity-75"
-								fill="currentColor"
-								d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-							></path>
-						</svg>
-						Purging...
-					</span>
+					<svg class="h-5 w-5 animate-spin" fill="none" viewBox="0 0 24 24">
+						<circle
+							class="opacity-25"
+							cx="12"
+							cy="12"
+							r="10"
+							stroke="currentColor"
+							stroke-width="4"
+						></circle>
+						<path
+							class="opacity-75"
+							fill="currentColor"
+							d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+						></path>
+					</svg>
+					Purging...
 				{:else}
 					{purgeType === 'all' ? 'Purge All Cache' : 'Purge Selected URLs'}
 				{/if}
-			</button>
+			</Button>
 		</form>
 	</main>
 </div>

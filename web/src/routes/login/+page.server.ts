@@ -1,18 +1,30 @@
 import type { PageServerLoad } from './$types';
 import { redirect } from '@sveltejs/kit';
-import { getSession } from '$lib/server/auth';
+import { getSession, isAdmin } from '$lib/server/auth';
 
-export const load: PageServerLoad = async ({ platform, cookies }) => {
+export const load: PageServerLoad = async ({ platform, cookies, url }) => {
 	if (!platform?.env) {
-		return {};
+		return { error: null };
 	}
 
+	const error = url.searchParams.get('error');
 	const session = await getSession(platform.env, cookies);
 
-	// Already logged in, redirect to dashboard
+	// If logged in, check if admin
 	if (session?.user) {
-		throw redirect(302, '/dashboard');
+		const userIsAdmin = await isAdmin(platform.env, session.user.email);
+
+		if (userIsAdmin) {
+			// Admin user, redirect to dashboard
+			throw redirect(302, '/dashboard');
+		}
+
+		// Logged in but not admin - show access denied
+		return {
+			error: 'access_denied',
+			email: session.user.email
+		};
 	}
 
-	return {};
+	return { error };
 };

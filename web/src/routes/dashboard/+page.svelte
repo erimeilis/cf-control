@@ -1,71 +1,83 @@
 <script lang="ts">
 	import type { PageData } from './$types';
+	import { zonesStore, getStats } from '$lib/stores/zones';
 
 	let { data }: { data: PageData } = $props();
+
+	// Update cache when zones load
+	$effect(() => {
+		if (data.zones instanceof Promise) {
+			data.zones.then(zones => {
+				zonesStore.setZones(zones);
+			});
+		}
+	});
+
+	// Get cached zones for instant display
+	const cached = zonesStore.getCached();
 </script>
 
 <svelte:head>
 	<title>Dashboard - CF Control</title>
 </svelte:head>
 
-<div class="min-h-screen">
-	<!-- Header -->
-	<header class="border-b border-zinc-800 bg-zinc-900/50">
-		<div class="mx-auto flex max-w-7xl items-center justify-between px-4 py-4">
-			<h1 class="text-xl font-bold">CF Control</h1>
-			<div class="flex items-center gap-4">
-				<span class="text-sm text-zinc-400">{data.user?.email}</span>
-				<a
-					href="/logout"
-					class="rounded-lg bg-zinc-800 px-3 py-1.5 text-sm transition-colors hover:bg-zinc-700"
-				>
-					Logout
-				</a>
-			</div>
-		</div>
-	</header>
-
-	<!-- Navigation -->
-	<nav class="border-b border-zinc-800 bg-zinc-900/30">
-		<div class="mx-auto flex max-w-7xl gap-1 px-4">
-			<a
-				href="/dashboard"
-				class="border-b-2 border-orange-500 px-4 py-3 text-sm font-medium text-orange-500"
-			>
-				Dashboard
-			</a>
-			<a
-				href="/zones"
-				class="border-b-2 border-transparent px-4 py-3 text-sm font-medium text-zinc-400 hover:text-zinc-200"
-			>
-				Zones
-			</a>
-			<a
-				href="/purge"
-				class="border-b-2 border-transparent px-4 py-3 text-sm font-medium text-zinc-400 hover:text-zinc-200"
-			>
-				Purge Cache
-			</a>
-		</div>
-	</nav>
+<div>
 
 	<!-- Main Content -->
 	<main class="mx-auto max-w-7xl px-4 py-8">
 		<h2 class="mb-6 text-2xl font-bold">Welcome, {data.user?.name || data.user?.email}</h2>
 
+		<!-- Stats Cards with Streaming -->
 		<div class="grid gap-6 md:grid-cols-3">
-			<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-				<h3 class="text-sm font-medium text-zinc-400">Total Zones</h3>
-				<p class="mt-2 text-3xl font-bold">{data.stats.totalZones}</p>
-			</div>
-			<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-				<h3 class="text-sm font-medium text-zinc-400">Active Zones</h3>
-				<p class="mt-2 text-3xl font-bold text-green-500">{data.stats.activeZones}</p>
-			</div>
-			<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-				<h3 class="text-sm font-medium text-zinc-400">Accounts</h3>
-				<p class="mt-2 text-3xl font-bold">{data.stats.accounts}</p>
-			</div>
+			{#await data.zones}
+				<!-- Skeleton loading state - show cached data if available -->
+				{@const cachedStats = cached ? getStats(cached) : null}
+				<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
+					<h3 class="text-sm font-medium text-zinc-400">Total Zones</h3>
+					{#if cachedStats}
+						<p class="mt-2 text-3xl font-bold text-zinc-500">{cachedStats.totalZones}</p>
+						<p class="mt-1 text-xs text-zinc-600">Updating...</p>
+					{:else}
+						<div class="mt-2 h-9 w-16 animate-pulse rounded bg-zinc-800"></div>
+					{/if}
+				</div>
+				<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
+					<h3 class="text-sm font-medium text-zinc-400">Active Zones</h3>
+					{#if cachedStats}
+						<p class="mt-2 text-3xl font-bold text-green-500/50">{cachedStats.activeZones}</p>
+						<p class="mt-1 text-xs text-zinc-600">Updating...</p>
+					{:else}
+						<div class="mt-2 h-9 w-16 animate-pulse rounded bg-zinc-800"></div>
+					{/if}
+				</div>
+				<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
+					<h3 class="text-sm font-medium text-zinc-400">Accounts</h3>
+					{#if cachedStats}
+						<p class="mt-2 text-3xl font-bold text-zinc-500">{cachedStats.accounts}</p>
+						<p class="mt-1 text-xs text-zinc-600">Updating...</p>
+					{:else}
+						<div class="mt-2 h-9 w-16 animate-pulse rounded bg-zinc-800"></div>
+					{/if}
+				</div>
+			{:then zones}
+				{@const stats = getStats(zones)}
+				<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
+					<h3 class="text-sm font-medium text-zinc-400">Total Zones</h3>
+					<p class="mt-2 text-3xl font-bold">{stats.totalZones}</p>
+				</div>
+				<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
+					<h3 class="text-sm font-medium text-zinc-400">Active Zones</h3>
+					<p class="mt-2 text-3xl font-bold text-green-500">{stats.activeZones}</p>
+				</div>
+				<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
+					<h3 class="text-sm font-medium text-zinc-400">Accounts</h3>
+					<p class="mt-2 text-3xl font-bold">{stats.accounts}</p>
+				</div>
+			{:catch error}
+				<div class="col-span-3 rounded-lg border border-red-800 bg-red-900/20 p-6">
+					<p class="text-red-400">Failed to load zones: {error.message}</p>
+				</div>
+			{/await}
 		</div>
 
 		<div class="mt-8 grid gap-6 md:grid-cols-2">

@@ -2,12 +2,13 @@
 
 SvelteKit-based web interface for Cloudflare multi-account management, deployed as a Cloudflare Worker.
 
-## Features
+## ✨ Features
 
-- Google OAuth authentication with admin whitelist
-- Dashboard with zone statistics
-- Zone listing with search/filter
-- Cache purge (all or by URL)
+- 🔐 Google OAuth authentication with admin whitelist
+- 📊 Dashboard with zone statistics across all accounts
+- 🌐 Zone listing with search and filter
+- 🧹 Cache purge (all zones or by URL)
+- 🎨 Modern glassmorphism UI with smooth animations
 
 ## Prerequisites
 
@@ -15,7 +16,7 @@ SvelteKit-based web interface for Cloudflare multi-account management, deployed 
 - Cloudflare account with Workers enabled
 - Google OAuth credentials
 
-## Setup
+## 🚀 Quick Start
 
 ### 1. Install Dependencies
 
@@ -25,7 +26,19 @@ npm install
 cd web && npm install
 ```
 
-### 2. Configure Google OAuth
+### 2. Run Setup Script
+
+The setup script generates environment files automatically:
+- Creates `BETTER_AUTH_SECRET` (secure random string)
+- Imports CF tokens from `~/.cf-control.yaml` (CLI config)
+- Creates both `.env` (production) and `.env.local` (development)
+
+```bash
+# From project root
+npm run setup
+```
+
+### 3. Configure Google OAuth
 
 1. Go to [Google Cloud Console](https://console.cloud.google.com/)
 2. Create a new project or select existing one
@@ -44,30 +57,24 @@ cd web && npm install
    - Authorized redirect URIs:
      - `http://localhost:5173/api/auth/callback/google`
      - `https://your-domain.com/api/auth/callback/google`
-   - Copy the Client ID and Client Secret
+6. Add credentials to `.env.local`:
+   ```bash
+   GOOGLE_CLIENT_ID=your_client_id
+   GOOGLE_CLIENT_SECRET=your_client_secret
+   ADMIN_EMAILS=your-email@gmail.com
+   ```
 
-### 3. Configure Cloudflare API Tokens
+### 4. Configure Cloudflare API Tokens (if not using CLI)
 
-Create tokens for each account you want to manage:
+If you haven't set up the CLI (`~/.cf-control.yaml`), add tokens manually:
 1. Go to [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens)
 2. Create Custom Token with permissions:
    - **Zone** → **Zone** → **Read**
    - **Zone** → **Cache Purge** → **Purge**
-3. Store tokens in JSON format for `CF_TOKENS`
-
-### 4. Environment Setup
-
-**For Development:**
-```bash
-cp ../.env.local.example ../.env.local
-# Edit .env.local with your values
-```
-
-**For Production:**
-```bash
-cp ../.env.example ../.env
-# Edit .env with your values
-```
+3. Add to `.env.local`:
+   ```bash
+   CF_TOKENS=[{"name":"Personal","token":"your_token"}]
+   ```
 
 ### Environment Variables
 
@@ -88,7 +95,7 @@ cp ../.env.example ../.env
 ]
 ```
 
-## Development
+## 💻 Development
 
 ```bash
 # From project root
@@ -97,14 +104,15 @@ npm run dev
 # Opens http://localhost:5173
 ```
 
-The dev script will:
-- Update wrangler to latest version
-- Generate wrangler.toml from template
-- Create .dev.vars from .env.local
-- Apply D1 migrations locally
-- Start the dev server with CF bindings
+The dev script features:
+- ⚡ **Hot Module Replacement (HMR)** - instant updates without page reload
+- 🔄 Auto-updates wrangler to latest version
+- 📝 Generates wrangler.toml from template
+- 🔑 Creates .dev.vars from .env.local
+- 🗄️ Applies D1 migrations locally
+- ☁️ Runs with full Cloudflare bindings (D1, KV, etc.)
 
-## Deployment
+## 🚢 Deployment
 
 ```bash
 # From project root
@@ -135,7 +143,7 @@ npm run build
 wrangler deploy
 ```
 
-## Database
+## 🗄️ Database
 
 The app uses Cloudflare D1 with the following tables:
 - `user` - User accounts (Better Auth)
@@ -154,36 +162,47 @@ npm run db:migrate
 npm run db:migrate:prod
 ```
 
-## Architecture
+## 📁 Architecture
 
 ```
 web/
 ├── src/
 │   ├── lib/
+│   │   ├── components/
+│   │   │   ├── ui/           # Reusable UI components
+│   │   │   │   ├── Button.svelte
+│   │   │   │   ├── Input.svelte
+│   │   │   │   ├── Select.svelte
+│   │   │   │   └── Badge.svelte
+│   │   │   └── Header.svelte  # App header with glass effect
+│   │   ├── stores/           # Svelte stores
 │   │   └── server/
-│   │       ├── auth.ts      # Better Auth config
-│   │       ├── db.ts        # Drizzle D1 setup
-│   │       ├── schema.ts    # Database schema
+│   │       ├── auth.ts       # Better Auth config
+│   │       ├── db.ts         # Drizzle D1 setup
+│   │       ├── schema.ts     # Database schema
 │   │       └── cloudflare.ts # CF API client
 │   ├── routes/
-│   │   ├── login/           # OAuth login
-│   │   ├── logout/          # Session termination
-│   │   ├── dashboard/       # Stats overview
-│   │   ├── zones/           # Zone listing
-│   │   ├── purge/           # Cache purge
-│   │   └── api/auth/        # Better Auth endpoints
-│   ├── app.css              # Tailwind CSS
-│   └── app.html             # HTML template
+│   │   ├── login/            # OAuth login
+│   │   ├── logout/           # Session termination
+│   │   ├── dashboard/        # Stats overview
+│   │   ├── zones/            # Zone listing
+│   │   ├── purge/            # Cache purge
+│   │   └── api/auth/         # Better Auth endpoints
+│   ├── app.css               # Tailwind CSS
+│   └── app.html              # HTML template
+├── scripts/
+│   └── dev.js                # Development server script
 ├── static/
 │   └── favicon.svg
-├── wrangler.toml.template   # Cloudflare config template
+├── wrangler.toml.template    # Cloudflare config template
 └── package.json
 ```
 
-## Tech Stack
+## 🛠️ Tech Stack
 
-- **Framework**: SvelteKit 2.x with Svelte 5
+- **Framework**: SvelteKit 2.x with Svelte 5 (runes)
 - **Styling**: Tailwind CSS 4
 - **Auth**: Better Auth with Google OAuth
 - **Database**: Cloudflare D1 with Drizzle ORM
 - **Deployment**: Cloudflare Workers via adapter-cloudflare
+- **Dev Server**: Vite 6 with HMR

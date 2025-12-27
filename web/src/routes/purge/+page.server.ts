@@ -20,20 +20,20 @@ export const load: PageServerLoad = async ({ platform, cookies, url }) => {
 	}
 
 	const tokens = parseTokens(platform.env.CF_TOKENS);
-	let zones: Awaited<ReturnType<typeof listAllZones>> = [];
 
-	try {
-		zones = await listAllZones(tokens);
-	} catch (error) {
+	// Return zones as promise for streaming
+	const zonesPromise = listAllZones(tokens).catch(error => {
 		console.error('Error fetching zones:', error);
-	}
+		return [];
+	});
 
 	// Get preselected zone from query param
 	const preselectedZoneId = url.searchParams.get('zone');
 
 	return {
 		user: session.user,
-		zones,
+		// Stream this - don't await!
+		zones: zonesPromise,
 		preselectedZoneId
 	};
 };
