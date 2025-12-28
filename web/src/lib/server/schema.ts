@@ -55,3 +55,34 @@ export const adminUsers = sqliteTable('adminUsers', {
 	addedAt: text('addedAt').notNull(),
 	note: text('note')
 })
+
+// Custom: Dynamic Cloudflare account management (additional to .env accounts)
+export const cloudflareAccounts = sqliteTable('cloudflareAccounts', {
+	id: text('id').primaryKey(),
+	name: text('name').notNull().unique(),
+	token: text('token').notNull(),
+	addedBy: text('addedBy').notNull(),
+	addedAt: integer('addedAt', { mode: 'timestamp' }).notNull(),
+	note: text('note')
+})
+
+// Zone Sets: Named collections of zones for quick selection
+export const zoneSets = sqliteTable('zoneSets', {
+	id: text('id').primaryKey(),
+	userId: text('userId').notNull().references(() => user.id),
+	name: text('name').notNull(),
+	description: text('description'),
+	color: text('color').default('#F59E0B'),
+	createdAt: integer('createdAt', { mode: 'timestamp' }).notNull(),
+	updatedAt: integer('updatedAt', { mode: 'timestamp' }).notNull()
+})
+
+// Zone Set Members: Many-to-many relationship between sets and zones
+export const zoneSetMembers = sqliteTable('zoneSetMembers', {
+	id: text('id').primaryKey(),
+	setId: text('setId').notNull().references(() => zoneSets.id),
+	zoneId: text('zoneId').notNull(),
+	zoneName: text('zoneName').notNull(),
+	accountName: text('accountName'),
+	addedAt: integer('addedAt', { mode: 'timestamp' }).notNull()
+})

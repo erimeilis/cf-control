@@ -1,8 +1,13 @@
 import Cloudflare from 'cloudflare';
+import { drizzle } from 'drizzle-orm/d1';
+import { cloudflareAccounts } from './schema';
+import type { D1Database } from '@cloudflare/workers-types';
 
 export interface AccountConfig {
 	name: string;
 	token: string;
+	source: 'env' | 'db';
+	id?: string; // Only for DB accounts
 }
 
 export interface Zone {
@@ -23,9 +28,41 @@ export interface PurgeResult {
 
 export function parseTokens(cfTokensJson: string): AccountConfig[] {
 	try {
-		return JSON.parse(cfTokensJson || '[]');
+		const parsed = JSON.parse(cfTokensJson || '[]');
+		return parsed.map((acc: { name: string; token: string }) => ({
+			...acc,
+			source: 'env' as const
+		}));
 	} catch {
 		return [];
+	}
+}
+
+export async function getAllAccounts(env: { DB: D1Database; CF_TOKENS: string }): Promise<AccountConfig[]> {
+	// Get env accounts
+	const envAccounts = parseTokens(env.CF_TOKENS);
+
+	// Get DB accounts
+	try {
+		const db = drizzle(env.DB);
+		const dbAccounts = await db.select().from(cloudflareAccounts);
+		const dbAccountConfigs: AccountConfig[] = dbAccounts.map((acc) => ({
+			id: acc.id,
+			name: acc.name,
+			token: acc.token,
+			source: 'db' as const
+		}));
+
+		// Merge, env accounts first (they have priority if same name)
+		const envNames = new Set(envAccounts.map((a) => a.name.toLowerCase()));
+		const uniqueDbAccounts = dbAccountConfigs.filter(
+			(a) => !envNames.has(a.name.toLowerCase())
+		);
+
+		return [...envAccounts, ...uniqueDbAccounts];
+	} catch {
+		// Table might not exist yet
+		return envAccounts;
 	}
 }
 

@@ -1,114 +1,167 @@
 <script lang="ts">
 	import type { PageData } from './$types';
-	import { zonesStore, getStats } from '$lib/stores/zones';
+	import { zonesStore } from '$lib/stores/zones';
 
 	let { data }: { data: PageData } = $props();
 
-	// Update cache when zones load
 	$effect(() => {
 		if (data.zones instanceof Promise) {
-			data.zones.then(zones => {
+			data.zones.then((zones) => {
 				zonesStore.setZones(zones);
 			});
 		}
 	});
 
-	// Get cached zones for instant display
 	const cached = zonesStore.getCached();
+
+	let resolvedZoneCount = $state<number | null>(null);
+
+	$effect(() => {
+		if (data.zones instanceof Promise) {
+			data.zones.then((zones) => {
+				resolvedZoneCount = zones.filter((z) => z.status === 'active').length;
+			});
+		}
+	});
+
+	const cachedZoneCount = $derived(cached ? cached.filter((z) => z.status === 'active').length : null);
+	const activeZoneCount = $derived(resolvedZoneCount ?? cachedZoneCount);
+
+	const accountCount = data.accountCount;
+	const adminCount = data.adminCount;
 </script>
 
 <svelte:head>
 	<title>Dashboard - CF Control</title>
 </svelte:head>
 
-<div>
+<main class="mx-auto max-w-7xl px-4 py-8">
+	<h2 class="mb-8 text-2xl font-bold">Welcome, {data.user?.name || data.user?.email}</h2>
 
-	<!-- Main Content -->
-	<main class="mx-auto max-w-7xl px-4 py-8">
-		<h2 class="mb-6 text-2xl font-bold">Welcome, {data.user?.name || data.user?.email}</h2>
+	<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+		<a href="/zones" class="nav-card group">
+			<div class="nav-card-icon bg-orange-500/10 group-hover:bg-orange-500/20">
+				<svg class="h-6 w-6 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
+				</svg>
+			</div>
+			<div class="nav-card-body">
+				<h3 class="nav-card-title group-hover:text-white">Zones</h3>
+				<p class="nav-card-desc group-hover:text-zinc-400">Manage your Cloudflare zones</p>
+			</div>
+			{#if activeZoneCount !== null}
+				<span class="nav-card-badge">{activeZoneCount}</span>
+			{:else}
+				<span class="nav-card-badge animate-pulse">--</span>
+			{/if}
+			<svg class="nav-card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+				<path d="M9 5l7 7-7 7" />
+			</svg>
+		</a>
 
-		<!-- Stats Cards with Streaming -->
-		<div class="grid gap-6 md:grid-cols-3">
-			{#await data.zones}
-				<!-- Skeleton loading state - show cached data if available -->
-				{@const cachedStats = cached ? getStats(cached) : null}
-				<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-					<h3 class="text-sm font-medium text-zinc-400">Total Zones</h3>
-					{#if cachedStats}
-						<p class="mt-2 text-3xl font-bold text-zinc-500">{cachedStats.totalZones}</p>
-						<p class="mt-1 text-xs text-zinc-600">Updating...</p>
-					{:else}
-						<div class="mt-2 h-9 w-16 animate-pulse rounded bg-zinc-800"></div>
-					{/if}
-				</div>
-				<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-					<h3 class="text-sm font-medium text-zinc-400">Active Zones</h3>
-					{#if cachedStats}
-						<p class="mt-2 text-3xl font-bold text-green-500/50">{cachedStats.activeZones}</p>
-						<p class="mt-1 text-xs text-zinc-600">Updating...</p>
-					{:else}
-						<div class="mt-2 h-9 w-16 animate-pulse rounded bg-zinc-800"></div>
-					{/if}
-				</div>
-				<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-					<h3 class="text-sm font-medium text-zinc-400">Accounts</h3>
-					{#if cachedStats}
-						<p class="mt-2 text-3xl font-bold text-zinc-500">{cachedStats.accounts}</p>
-						<p class="mt-1 text-xs text-zinc-600">Updating...</p>
-					{:else}
-						<div class="mt-2 h-9 w-16 animate-pulse rounded bg-zinc-800"></div>
-					{/if}
-				</div>
-			{:then zones}
-				{@const stats = getStats(zones)}
-				<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-					<h3 class="text-sm font-medium text-zinc-400">Total Zones</h3>
-					<p class="mt-2 text-3xl font-bold">{stats.totalZones}</p>
-				</div>
-				<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-					<h3 class="text-sm font-medium text-zinc-400">Active Zones</h3>
-					<p class="mt-2 text-3xl font-bold text-green-500">{stats.activeZones}</p>
-				</div>
-				<div class="rounded-lg border border-zinc-800 bg-zinc-900 p-6">
-					<h3 class="text-sm font-medium text-zinc-400">Accounts</h3>
-					<p class="mt-2 text-3xl font-bold">{stats.accounts}</p>
-				</div>
-			{:catch error}
-				<div class="col-span-3 rounded-lg border border-red-800 bg-red-900/20 p-6">
-					<p class="text-red-400">Failed to load zones: {error.message}</p>
-				</div>
-			{/await}
-		</div>
+		<a href="/accounts" class="nav-card group">
+			<div class="nav-card-icon bg-blue-500/10 group-hover:bg-blue-500/20">
+				<svg class="h-6 w-6 text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+				</svg>
+			</div>
+			<div class="nav-card-body">
+				<h3 class="nav-card-title group-hover:text-white">Accounts</h3>
+				<p class="nav-card-desc group-hover:text-zinc-400">Connected Cloudflare accounts</p>
+			</div>
+			<span class="nav-card-badge">{accountCount}</span>
+			<svg class="nav-card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+				<path d="M9 5l7 7-7 7" />
+			</svg>
+		</a>
 
-		<div class="mt-8 grid gap-6 md:grid-cols-2">
-			<a
-				href="/zones"
-				class="flex items-center gap-4 rounded-lg border border-zinc-800 bg-zinc-900 p-6 transition-colors hover:border-zinc-700"
-			>
-				<div class="rounded-lg bg-orange-500/10 p-3">
-					<svg class="h-6 w-6 text-orange-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 01-9 9m9-9a9 9 0 00-9-9m9 9H3m9 9a9 9 0 01-9-9m9 9c1.657 0 3-4.03 3-9s-1.343-9-3-9m0 18c-1.657 0-3-4.03-3-9s1.343-9 3-9m-9 9a9 9 0 019-9" />
-					</svg>
-				</div>
-				<div>
-					<h3 class="font-semibold">View Zones</h3>
-					<p class="text-sm text-zinc-400">List all zones across your accounts</p>
-				</div>
-			</a>
-			<a
-				href="/purge"
-				class="flex items-center gap-4 rounded-lg border border-zinc-800 bg-zinc-900 p-6 transition-colors hover:border-zinc-700"
-			>
-				<div class="rounded-lg bg-red-500/10 p-3">
-					<svg class="h-6 w-6 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-						<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-					</svg>
-				</div>
-				<div>
-					<h3 class="font-semibold">Purge Cache</h3>
-					<p class="text-sm text-zinc-400">Clear cached content for your zones</p>
-				</div>
-			</a>
-		</div>
-	</main>
-</div>
+		<a href="/admins" class="nav-card group">
+			<div class="nav-card-icon bg-purple-500/10 group-hover:bg-purple-500/20">
+				<svg class="h-6 w-6 text-purple-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+					<path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+				</svg>
+			</div>
+			<div class="nav-card-body">
+				<h3 class="nav-card-title group-hover:text-white">Admins</h3>
+				<p class="nav-card-desc group-hover:text-zinc-400">Manage admin access</p>
+			</div>
+			<span class="nav-card-badge">{adminCount}</span>
+			<svg class="nav-card-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+				<path d="M9 5l7 7-7 7" />
+			</svg>
+		</a>
+	</div>
+</main>
+
+<style>
+	.nav-card {
+		display: flex;
+		align-items: center;
+		gap: 1rem;
+		padding: 1.25rem;
+		background: rgba(24, 24, 27, 0.6);
+		border: 1px solid rgb(39 39 42);
+		border-radius: 0.75rem;
+		transition: all 0.2s ease;
+	}
+
+	.nav-card:hover {
+		background: rgba(39, 39, 42, 0.6);
+		border-color: rgb(63 63 70);
+		transform: translateY(-2px);
+		box-shadow:
+			0 10px 40px -10px rgba(0, 0, 0, 0.4),
+			0 0 20px -5px rgba(251, 146, 60, 0.1);
+	}
+
+	.nav-card-icon {
+		flex-shrink: 0;
+		padding: 0.75rem;
+		border-radius: 0.625rem;
+		transition: background-color 0.2s ease;
+	}
+
+	.nav-card-body {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.nav-card-title {
+		font-weight: 600;
+		color: rgb(244 244 245);
+		transition: color 0.2s ease;
+	}
+
+	.nav-card-desc {
+		margin-top: 0.125rem;
+		font-size: 0.875rem;
+		color: rgb(113 113 122);
+		transition: color 0.2s ease;
+	}
+
+	.nav-card-badge {
+		flex-shrink: 0;
+		padding: 0.125rem 0.625rem;
+		font-size: 0.875rem;
+		font-weight: 600;
+		font-variant-numeric: tabular-nums;
+		color: rgb(161 161 170);
+		background: rgba(63, 63, 70, 0.5);
+		border-radius: 9999px;
+	}
+
+	.nav-card-arrow {
+		flex-shrink: 0;
+		width: 1.25rem;
+		height: 1.25rem;
+		color: rgb(113 113 122);
+		opacity: 0;
+		transform: translateX(-4px);
+		transition: all 0.2s ease;
+	}
+
+	.nav-card:hover .nav-card-arrow {
+		opacity: 1;
+		transform: translateX(0);
+	}
+</style>

@@ -3,11 +3,41 @@
 
 	interface Props {
 		email?: string;
-		currentPage?: 'dashboard' | 'zones' | 'purge';
+		image?: string | null;
+		currentPage?: 'dashboard' | 'zones' | 'purge' | 'accounts' | 'admins';
 	}
 
-	let { email, currentPage }: Props = $props();
+	let { email, image, currentPage }: Props = $props();
 	let scrolled = $state(false);
+
+	// Generate avatar initials and color from email
+	function getInitials(email: string): string {
+		const parts = email.split('@')[0].split(/[._-]/);
+		if (parts.length >= 2) {
+			return (parts[0][0] + parts[1][0]).toUpperCase();
+		}
+		return email.slice(0, 2).toUpperCase();
+	}
+
+	function getAvatarGradient(email: string): string {
+		// Generate consistent gradient from email hash
+		let hash = 0;
+		for (let i = 0; i < email.length; i++) {
+			hash = email.charCodeAt(i) + ((hash << 5) - hash);
+		}
+		const gradients = [
+			'linear-gradient(135deg, #f97316, #ea580c)', // Orange
+			'linear-gradient(135deg, #8b5cf6, #7c3aed)', // Purple
+			'linear-gradient(135deg, #06b6d4, #0891b2)', // Cyan
+			'linear-gradient(135deg, #10b981, #059669)', // Emerald
+			'linear-gradient(135deg, #f43f5e, #e11d48)', // Rose
+			'linear-gradient(135deg, #3b82f6, #2563eb)', // Blue
+		];
+		return gradients[Math.abs(hash) % gradients.length];
+	}
+
+	const initials = $derived(email ? getInitials(email) : '??');
+	const avatarGradient = $derived(email ? getAvatarGradient(email) : 'linear-gradient(135deg, #71717a, #52525b)');
 
 	onMount(() => {
 		const handleScroll = () => {
@@ -43,13 +73,34 @@
 			</svg>
 			<span class="whitespace-nowrap text-sm font-semibold text-zinc-100">CF Control</span>
 		</a>
-		<div class="flex items-center gap-4">
+		<div class="flex items-center gap-3">
 			{#if email}
-				<span class="text-sm text-zinc-500">{email}</span>
+				<div class="flex items-center gap-2.5">
+					{#if image}
+						<img
+							src={image}
+							alt="Avatar"
+							class="avatar"
+							referrerpolicy="no-referrer"
+						/>
+					{:else}
+						<div
+							class="avatar"
+							style="background: {avatarGradient}"
+						>
+							<span class="avatar-initials">{initials}</span>
+						</div>
+					{/if}
+					<span class="text-sm text-zinc-400 hidden sm:inline">{email}</span>
+				</div>
 			{/if}
-			<span class="font-medium text-sm text-zinc-300 hover:text-zinc-100 transition-colors cursor-pointer">
-				<a href="/logout">Logout</a>
-			</span>
+			<a href="/logout" class="logout-btn" title="Logout">
+				<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+					<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+					<polyline points="16 17 21 12 16 7" />
+					<line x1="21" y1="12" x2="9" y2="12" />
+				</svg>
+			</a>
 		</div>
 	</div>
 
@@ -77,12 +128,20 @@
 					Zones
 				</a>
 				<a
-					href="/purge"
-					class="nav-link text-sm {currentPage === 'purge'
+					href="/accounts"
+					class="nav-link text-sm {currentPage === 'accounts'
 						? 'font-medium text-zinc-100'
 						: 'text-zinc-500 hover:text-zinc-300'}"
 				>
-					Purge
+					Accounts
+				</a>
+				<a
+					href="/admins"
+					class="nav-link text-sm {currentPage === 'admins'
+						? 'font-medium text-zinc-100'
+						: 'text-zinc-500 hover:text-zinc-300'}"
+				>
+					Admins
 				</a>
 			</div>
 		</nav>
@@ -100,6 +159,38 @@
 {/if}
 
 <style>
+	.avatar {
+		width: 1.75rem;
+		height: 1.75rem;
+		border-radius: 50%;
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		box-shadow:
+			0 0 0 1px rgba(255, 255, 255, 0.1),
+			0 2px 8px -2px rgba(0, 0, 0, 0.3);
+		object-fit: cover;
+	}
+
+	.avatar-initials {
+		font-size: 0.625rem;
+		font-weight: 600;
+		color: white;
+		text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+	}
+
+	.logout-btn {
+		padding: 0.375rem;
+		color: rgb(161 161 170);
+		border-radius: 0.375rem;
+		transition: all 0.15s ease;
+	}
+
+	.logout-btn:hover {
+		color: rgb(244 244 245);
+		background-color: rgba(63, 63, 70, 0.5);
+	}
+
 	.header-glass {
 		position: fixed;
 		top: 0;

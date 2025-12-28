@@ -56,64 +56,103 @@ export const actions: Actions = {
 		}
 
 		const formData = await request.formData();
-		const zoneId = formData.get('zoneId') as string;
+		const zoneIds = formData.getAll('zoneIds') as string[];
 		const purgeType = formData.get('purgeType') as string;
 		const urlsRaw = formData.get('urls') as string;
 
-		if (!zoneId) {
-			return fail(400, { error: 'Zone is required' });
+		if (!zoneIds || zoneIds.length === 0) {
+			return fail(400, { error: 'At least one zone is required' });
 		}
 
 		const tokens = parseTokens(platform.env.CF_TOKENS);
-		const zones = await listAllZones(tokens);
-		const zone = zones.find((z) => z.id === zoneId);
+		const allZones = await listAllZones(tokens);
 
-		if (!zone) {
-			return fail(404, { error: 'Zone not found' });
-		}
+		// Parse URLs once if needed
+		let urls: string[] = [];
+		if (purgeType === 'urls') {
+			urls = urlsRaw
+				.split('\n')
+				.map((url) => url.trim())
+				.filter((url) => url.length > 0);
 
-		// Find the token for this zone
-		const tokenConfig = tokens.find((t) => t.name === zone.account);
-		if (!tokenConfig) {
-			return fail(404, { error: 'Token not found for zone account' });
-		}
-
-		try {
-			if (purgeType === 'all') {
-				const result = await purgeAll(tokenConfig.token, zoneId, zone.name);
-				if (result.success) {
-					return { success: true, message: `Successfully purged all cache for ${zone.name}` };
-				} else {
-					return fail(500, { error: result.error || 'Failed to purge cache' });
-				}
-			} else {
-				// Parse URLs
-				const urls = urlsRaw
-					.split('\n')
-					.map((url) => url.trim())
-					.filter((url) => url.length > 0);
-
-				if (urls.length === 0) {
-					return fail(400, { error: 'At least one URL is required for URL purge' });
-				}
-
-				if (urls.length > 30) {
-					return fail(400, { error: 'Maximum 30 URLs per request' });
-				}
-
-				const result = await purgeUrls(tokenConfig.token, zoneId, zone.name, urls);
-				if (result.success) {
-					return {
-						success: true,
-						message: `Successfully purged ${urls.length} URL(s) for ${zone.name}`
-					};
-				} else {
-					return fail(500, { error: result.error || 'Failed to purge URLs' });
-				}
+			if (urls.length === 0) {
+				return fail(400, { error: 'At least one URL is required for URL purge' });
 			}
-		} catch (error) {
-			console.error('Purge error:', error);
-			return fail(500, { error: error instanceof Error ? error.message : 'Purge failed' });
+
+			if (urls.length > 30) {
+				return fail(400, { error: 'Maximum 30 URLs per request' });
+			}
+		}
+
+		// Process each zone
+		const results: { zone: string; success: boolean; error?: string }[] = [];
+
+		for (const zoneId of zoneIds) {
+			const zone = allZones.find((z) => z.id === zoneId);
+
+			if (!zone) {
+				results.push({ zone: zoneId, success: false, error: 'Zone not found' });
+				continue;
+			}
+
+			const tokenConfig = tokens.find((t) => t.name === zone.account);
+			if (!tokenConfig) {
+				results.push({ zone: zone.name, success: false, error: 'Token not found' });
+				continue;
+			}
+
+			try {
+				if (purgeType === 'all') {
+					const result = await purgeAll(tokenConfig.token, zoneId, zone.name);
+					results.push({
+						zone: zone.name,
+						success: result.success,
+						error: result.error
+					});
+				} else {
+					const result = await purgeUrls(tokenConfig.token, zoneId, zone.name, urls);
+					results.push({
+						zone: zone.name,
+						success: result.success,
+						error: result.error
+					});
+				}
+
+				// Small delay between requests to avoid rate limits
+				if (zoneIds.length > 1) {
+					await new Promise((r) => setTimeout(r, 100));
+				}
+			} catch (error) {
+				console.error(`Purge error for ${zone.name}:`, error);
+				results.push({
+					zone: zone.name,
+					success: false,
+					error: error instanceof Error ? error.message : 'Purge failed'
+				});
+			}
+		}
+
+		// Summarize results
+		const succeeded = results.filter((r) => r.success);
+		const failed = results.filter((r) => !r.success);
+
+		if (failed.length === 0) {
+			const zoneNames = succeeded.map((r) => r.zone).join(', ');
+			const action = purgeType === 'all' ? 'all cache' : `${urls.length} URL(s)`;
+			return {
+				success: true,
+				message: `Successfully purged ${action} for ${succeeded.length} zone(s): ${zoneNames}`
+			};
+		} else if (succeeded.length === 0) {
+			const errors = failed.map((r) => `${r.zone}: ${r.error}`).join('; ');
+			return fail(500, { error: `All purges failed: ${errors}` });
+		} else {
+			const successNames = succeeded.map((r) => r.zone).join(', ');
+			const failedNames = failed.map((r) => `${r.zone} (${r.error})`).join(', ');
+			return {
+				success: true,
+				message: `Purged ${succeeded.length} zone(s): ${successNames}. Failed: ${failedNames}`
+			};
 		}
 	}
 };

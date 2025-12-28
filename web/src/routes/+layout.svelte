@@ -14,7 +14,11 @@
 				? 'zones'
 				: $page.url.pathname.startsWith('/purge')
 					? 'purge'
-					: undefined
+					: $page.url.pathname.startsWith('/accounts')
+						? 'accounts'
+						: $page.url.pathname.startsWith('/admins')
+							? 'admins'
+							: undefined
 	);
 	const showHeader = $derived(!authPages.includes($page.url.pathname) && data.user);
 </script>
@@ -25,6 +29,6 @@
 </svelte:head>
 
 {#if showHeader}
-	<Header email={data.user?.email} {currentPage} />
+	<Header email={data.user?.email} image={data.user?.image} {currentPage} />
 {/if}
 {@render children()}
