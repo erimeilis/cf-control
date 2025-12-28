@@ -40,7 +40,7 @@ dev = [
 cf-control = "cf_control.cli:main"
 
 [project.urls]
-Repository = "https://gitlab.com/BetaCompany/cloudflare/cf-control"
+Repository = "https://github.com/erimeilis/cf-control"
 
 [build-system]
 requires = ["hatchling"]

@@ -144,14 +144,16 @@ cf-control/
 | Queue | Cloudflare Queues |
 | Email | Resend |
 | Runtime | Cloudflare Workers |
+| CLI | Python 3.13 + Click + Rich |
 
 ---
 
-## CLI (Legacy)
+## CLI
 
-A Python CLI tool is also available for terminal usage:
+A Python CLI is also available for terminal-based operations:
 
 ```bash
+# Install
 pip install -e .
 
 # List zones
@@ -161,7 +163,7 @@ cf-control zones list
 cf-control cache purge --zone example.com --all
 ```
 
-See [CLI documentation](docs/cli.md) for more details.
+See [CLI documentation](CLI.md) for full usage details.
 
 ---
 
