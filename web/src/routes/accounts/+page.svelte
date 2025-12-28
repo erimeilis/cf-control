@@ -11,7 +11,10 @@
 		tokenPreview: string;
 	}
 
-	let accounts = $state<Account[]>(data.accounts);
+	let accounts = $state<Account[]>([]);
+	$effect.pre(() => {
+		accounts = data.accounts;
+	});
 	let showAddModal = $state(false);
 	let isAdding = $state(false);
 	let error = $state('');

@@ -7,7 +7,7 @@
  * 0. Update wrangler to latest version
  * 1. Load environment variables from .env
  * 2. Check/create D1 database
- * 3. Check/create KV namespace
+ * 3. Create queue if needed
  * 4. Update wrangler.toml with correct config
  * 5. Upload secrets to Cloudflare
  * 6. Run database migrations
@@ -188,69 +188,22 @@ async function ensureDatabase(env) {
   return dbId
 }
 
-// Check if KV namespace exists, create if not
-async function ensureKvNamespace(env) {
-  logStep('3/8', 'Checking KV namespace...')
+// Create queue if it doesn't exist
+async function ensureQueue() {
+  logStep('3/8', 'Checking Cloudflare Queue...')
 
-  const kvName = env.KV_NAMESPACE_NAME || 'cf-control-kv'
-  let kvId = env.KV_NAMESPACE_ID
-  let kvPreviewId = env.KV_NAMESPACE_PREVIEW_ID
-
-  // If KV ID is already configured, use it
-  if (kvId) {
-    logSuccess(`Using configured KV namespace ID: ${kvId}`)
-    return { kvId, kvPreviewId: kvPreviewId || kvId }
-  }
-
-  // List existing namespaces
-  const listOutput = execJson('wrangler kv namespace list --json')
-
-  if (listOutput && Array.isArray(listOutput)) {
-    const existingKv = listOutput.find(kv => kv.title === kvName)
-    if (existingKv) {
-      kvId = existingKv.id
-      logSuccess(`KV namespace "${kvName}" exists (ID: ${kvId})`)
-
-      // Check for preview namespace
-      const previewKv = listOutput.find(kv => kv.title === `${kvName}_preview`)
-      kvPreviewId = previewKv?.id || kvId
-
-      return { kvId, kvPreviewId }
-    }
-  }
-
-  // Create namespace if not found
-  logWarning(`KV namespace "${kvName}" not found, creating...`)
+  const queueName = 'cf-control-scheduled-actions'
 
   try {
-    const createOutput = exec(`wrangler kv namespace create ${kvName}`, { silent: true })
-    const match = createOutput.match(/id\s*=\s*"([^"]+)"/)
-    if (match) {
-      kvId = match[1]
-      logSuccess(`Created KV namespace "${kvName}" (ID: ${kvId})`)
-    }
-
-    // Create preview namespace
-    try {
-      const previewOutput = exec(`wrangler kv namespace create ${kvName} --preview`, { silent: true })
-      const previewMatch = previewOutput.match(/id\s*=\s*"([^"]+)"/)
-      if (previewMatch) {
-        kvPreviewId = previewMatch[1]
-        logSuccess(`Created preview KV namespace (ID: ${kvPreviewId})`)
-      }
-    } catch {
-      kvPreviewId = kvId
-    }
-  } catch (error) {
-    logError(`Failed to create KV namespace: ${error.message}`)
-    process.exit(1)
+    exec(`wrangler queues create ${queueName}`, { silent: true, ignoreError: true })
+    logSuccess(`Queue "${queueName}" ready`)
+  } catch {
+    logSuccess(`Queue "${queueName}" already exists`)
   }
-
-  return { kvId, kvPreviewId: kvPreviewId || kvId }
 }
 
 // Generate wrangler.toml from template
-function generateWranglerConfig(env, dbId, kvId, kvPreviewId) {
+function generateWranglerConfig(env, dbId) {
   logStep('4/8', 'Generating wrangler.toml from template...')
 
   const templatePath = resolve(WEB_DIR, 'wrangler.toml.template')
@@ -265,8 +218,6 @@ function generateWranglerConfig(env, dbId, kvId, kvPreviewId) {
 
   const replacements = {
     '{{D1_DATABASE_ID}}': dbId,
-    '{{KV_NAMESPACE_ID}}': kvId,
-    '{{KV_NAMESPACE_PREVIEW_ID}}': kvPreviewId,
     '{{BASE_URL}}': env.BASE_URL || 'http://localhost:5173',
     '{{ROUTES}}': env.BASE_URL
       ? `[[routes]]\npattern = "${new URL(env.BASE_URL).hostname}"\ncustom_domain = true`
@@ -382,11 +333,11 @@ async function main() {
   // Step 2: Ensure database exists
   const dbId = await ensureDatabase(env)
 
-  // Step 3: Ensure KV namespace exists
-  const { kvId, kvPreviewId } = await ensureKvNamespace(env)
+  // Step 3: Ensure queue exists
+  await ensureQueue()
 
   // Step 4: Generate wrangler config from template
-  generateWranglerConfig(env, dbId, kvId, kvPreviewId)
+  generateWranglerConfig(env, dbId)
 
   // Step 5: Upload secrets
   await uploadSecrets(env)

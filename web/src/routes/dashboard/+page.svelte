@@ -27,8 +27,8 @@
 	const cachedZoneCount = $derived(cached ? cached.filter((z) => z.status === 'active').length : null);
 	const activeZoneCount = $derived(resolvedZoneCount ?? cachedZoneCount);
 
-	const accountCount = data.accountCount;
-	const adminCount = data.adminCount;
+	const accountCount = $derived(data.accountCount);
+	const adminCount = $derived(data.adminCount);
 </script>
 
 <svelte:head>

@@ -22,7 +22,7 @@
 	// Export/Import state
 	let exporting = $state(false);
 	let importing = $state(false);
-	let importInput: HTMLInputElement;
+	let importInput = $state<HTMLInputElement | null>(null);
 	let importMessage = $state<{ type: 'success' | 'error'; text: string } | null>(null);
 
 	async function handleExport() {

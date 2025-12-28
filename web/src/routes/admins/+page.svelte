@@ -13,7 +13,10 @@
 		note?: string | null;
 	}
 
-	let admins = $state<Admin[]>(data.admins);
+	let admins = $state<Admin[]>([]);
+	$effect.pre(() => {
+		admins = data.admins;
+	});
 	let showAddModal = $state(false);
 	let isAdding = $state(false);
 	let error = $state('');
@@ -30,7 +33,7 @@
 	let showErrorDialog = $state(false);
 	let errorMessage = $state('');
 
-	const currentUserEmail = data.user.email;
+	const currentUserEmail = $derived(data.user.email);
 
 	async function addAdmin() {
 		if (!adminEmail.trim() || !adminEmail.includes('@')) {

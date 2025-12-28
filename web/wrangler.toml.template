@@ -18,11 +18,6 @@ database_name = "cf-control-db"
 database_id = "{{D1_DATABASE_ID}}"
 migrations_dir = "../migrations"
 
-[[kv_namespaces]]
-binding = "KV"
-id = "{{KV_NAMESPACE_ID}}"
-preview_id = "{{KV_NAMESPACE_PREVIEW_ID}}"
-
 [observability]
 enabled = true
 head_sampling_rate = 1
