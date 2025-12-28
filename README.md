@@ -1,123 +1,178 @@
 # CF-Control
 
-Cloudflare multi-account management tool for listing zones and purging cache across multiple accounts.
+<div align="center">
 
-- **CLI**: Python command-line tool for terminal usage
-- **Web**: [SvelteKit web interface](web/README.md) deployed as Cloudflare Worker
+<img src="logo.svg" alt="CF-Control Logo" width="80" height="80">
+
+**Multi-account Cloudflare management with scheduled actions**
+
+[![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)](https://workers.cloudflare.com/)
+[![SvelteKit](https://img.shields.io/badge/SvelteKit-2.x-FF3E00?logo=svelte&logoColor=white)](https://kit.svelte.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
+
+</div>
+
+---
 
 ## Features
 
-- List all zones across multiple Cloudflare accounts
-- Filter zones by account, status, or plan
-- Purge cache for single or multiple zones
-- Interactive zone selection
-- JSON output for scripting
-- Secure token management via environment or config file
+### Web Interface
+- **Dashboard** - Overview of all zones across multiple Cloudflare accounts
+- **Zone Management** - List, search, and filter zones by account, status, or plan
+- **Zone Sets** - Group zones for bulk operations
+- **Cache Purge** - Purge all cache, by URL, tag, or prefix
+- **Zone Settings** - Toggle Development Mode and Under Attack Mode
+- **Scheduled Actions** - Automate recurring operations with cron expressions
+- **Action History** - Track all operations with detailed logs
+- **Email Notifications** - Get notified on scheduled action success/failure
 
-## Installation
+### Security
+- Google OAuth authentication
+- Admin whitelist for access control
+- Per-user action tracking
+
+### Developer Experience
+- Modern glassmorphism UI
+- Real-time feedback with loading states
+- Multi-worker local development with queue support
+
+---
+
+## Quick Start
+
+### Prerequisites
+
+- Node.js 20+
+- Cloudflare account with Workers enabled
+- Google OAuth credentials ([setup guide](https://console.cloud.google.com/apis/credentials))
+
+### Installation
 
 ```bash
-# Clone and install
-git clone git@gitlab.com:BetaCompany/cloudflare/cf-control.git
+# Clone the repository
+git clone git@github.com:erimeilis/cf-control.git
 cd cf-control
-pip install -e .
 
-# Or with uv
-uv pip install -e .
+# Install dependencies
+npm install
+
+# Run setup (generates secrets, creates env files)
+npm run setup
+
+# Configure your environment
+cp .env.local.example .env.local
+# Edit .env.local with your credentials
 ```
+
+### Development
+
+```bash
+npm run dev
+# Opens http://localhost:5173
+```
+
+### Deployment
+
+```bash
+npm run deploy
+```
+
+---
 
 ## Configuration
 
-### Environment Variable (simplest)
+### Environment Variables
 
-```bash
-export CLOUDFLARE_API_TOKEN=your_api_token
+| Variable | Description |
+|----------|-------------|
+| `GOOGLE_CLIENT_ID` | Google OAuth client ID |
+| `GOOGLE_CLIENT_SECRET` | Google OAuth client secret |
+| `BETTER_AUTH_SECRET` | Session encryption secret (min 32 chars) |
+| `ADMIN_EMAILS` | Comma-separated list of allowed admin emails |
+| `CF_TOKENS` | JSON array of Cloudflare account tokens |
+| `RESEND_API_KEY` | (Optional) Resend API key for email notifications |
+| `FROM_EMAIL` | (Optional) Sender email for notifications |
+
+### Cloudflare API Token
+
+Create a token at [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens) with:
+
+| Permission | Level | Required For |
+|------------|-------|--------------|
+| Zone → Zone | Read | Zone listing |
+| Zone → Cache Purge | Purge | Cache operations |
+| Zone → Zone Settings | Edit | Dev Mode, Attack Mode |
+
+### CF_TOKENS Format
+
+```json
+[
+  {"name": "Personal", "token": "your_api_token"},
+  {"name": "Work", "token": "another_token"}
+]
 ```
 
-### Config File (~/.cf-control.yaml)
+---
 
-```yaml
-default_account: personal
+## Architecture
 
-accounts:
-  - name: personal
-    token: ${CF_PERSONAL_TOKEN}
-
-  - name: client
-    token: ${CF_CLIENT_TOKEN}
-
-display:
-  show_account: true
-  show_plan: true
-
-purge:
-  confirm: true
+```
+cf-control/
+├── web/                    # SvelteKit web interface
+│   ├── src/
+│   │   ├── lib/
+│   │   │   ├── components/ # UI components
+│   │   │   ├── server/     # Server-side code
+│   │   │   └── types/      # TypeScript types
+│   │   └── routes/         # Pages and API endpoints
+│   └── wrangler.toml.template
+├── scheduler/              # Scheduler worker (cron + queue)
+│   └── src/index.ts
+├── migrations/             # D1 database migrations
+└── scripts/                # Dev and deploy scripts
 ```
 
-### Create API Token
+## Tech Stack
 
-1. Go to [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens)
-2. Click "Create Token" → "Create Custom Token"
-3. Add permission rows:
-   - **Zone** → **Zone** → **Read** (required)
-   - **Zone** → **Cache Purge** → **Purge** (required for cache purge)
-   - **Zone** → **Zone Settings** → **Edit** (optional, for Dev Mode & Attack Mode)
-4. Zone Resources: Include → All zones (or select specific zones)
-5. Click "Continue to summary" → "Create Token"
+| Layer | Technology |
+|-------|------------|
+| Framework | SvelteKit 2.x with Svelte 5 |
+| Styling | Tailwind CSS 4 |
+| Auth | Better Auth + Google OAuth |
+| Database | Cloudflare D1 + Drizzle ORM |
+| Queue | Cloudflare Queues |
+| Email | Resend |
+| Runtime | Cloudflare Workers |
 
-> **Note**: Without the Zone Settings permission, Dev Mode and Under Attack Mode actions will be disabled in the web interface.
+---
 
-## Usage
+## CLI (Legacy)
 
-### List Zones
+A Python CLI tool is also available for terminal usage:
 
 ```bash
-# List all zones
+pip install -e .
+
+# List zones
 cf-control zones list
 
-# Filter by account
-cf-control zones list --account personal
-
-# Filter by status
-cf-control zones list --status active
-
-# JSON output
-cf-control zones list --json
-```
-
-### Purge Cache
-
-```bash
-# Purge all cache for a zone
+# Purge cache
 cf-control cache purge --zone example.com --all
-
-# Purge specific URLs
-cf-control cache purge --zone example.com --urls "https://example.com/page1"
-
-# Interactive selection
-cf-control cache purge --all
-
-# Skip confirmation
-cf-control cache purge --zone example.com --all --yes
 ```
 
-## Development
+See [CLI documentation](docs/cli.md) for more details.
 
-```bash
-# Install dev dependencies
-pip install -e ".[dev]"
-
-# Run tests
-pytest
-
-# Type check
-mypy src/
-
-# Lint
-ruff check src/
-ruff format src/
-```
+---
 
 ## License
 
 MIT
+
+---
+
+<div align="center">
+
+**Made with 💙💛 using Svelte and Cloudflare Workers**
+
+</div>
