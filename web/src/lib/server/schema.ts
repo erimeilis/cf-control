@@ -86,3 +86,18 @@ export const zoneSetMembers = sqliteTable('zoneSetMembers', {
 	accountName: text('accountName'),
 	addedAt: integer('addedAt', { mode: 'timestamp' }).notNull()
 })
+
+// Action History: Audit log for mass actions
+export const actionHistory = sqliteTable('actionHistory', {
+	id: text('id').primaryKey(),
+	userId: text('userId').notNull().references(() => user.id),
+	userEmail: text('userEmail').notNull(),
+	actionType: text('actionType').notNull(),
+	actionName: text('actionName').notNull(),
+	zoneCount: integer('zoneCount').notNull(),
+	successCount: integer('successCount').notNull().default(0),
+	errorCount: integer('errorCount').notNull().default(0),
+	duration: integer('duration'),
+	details: text('details'),
+	createdAt: integer('createdAt', { mode: 'timestamp' }).notNull()
+})

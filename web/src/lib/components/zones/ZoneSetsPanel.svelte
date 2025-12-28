@@ -19,6 +19,84 @@
 	const sets = $derived($zoneSetsStore);
 	let loading = $state(false);
 
+	// Export/Import state
+	let exporting = $state(false);
+	let importing = $state(false);
+	let importInput: HTMLInputElement;
+	let importMessage = $state<{ type: 'success' | 'error'; text: string } | null>(null);
+
+	async function handleExport() {
+		exporting = true;
+		try {
+			const res = await fetch('/api/zone-sets/export');
+			if (!res.ok) throw new Error('Export failed');
+
+			const blob = await res.blob();
+			const url = URL.createObjectURL(blob);
+			const a = document.createElement('a');
+			a.href = url;
+			a.download = `cf-control-zone-sets-${new Date().toISOString().split('T')[0]}.json`;
+			document.body.appendChild(a);
+			a.click();
+			document.body.removeChild(a);
+			URL.revokeObjectURL(url);
+		} catch (err) {
+			console.error('Export failed:', err);
+			importMessage = { type: 'error', text: 'Export failed' };
+			setTimeout(() => (importMessage = null), 3000);
+		} finally {
+			exporting = false;
+		}
+	}
+
+	function triggerImport() {
+		importInput?.click();
+	}
+
+	async function handleImport(e: Event) {
+		const input = e.target as HTMLInputElement;
+		const file = input.files?.[0];
+		if (!file) return;
+
+		importing = true;
+		importMessage = null;
+
+		try {
+			const text = await file.text();
+			const data = JSON.parse(text);
+
+			const res = await fetch('/api/zone-sets/import', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify(data)
+			});
+
+			const result = await res.json();
+
+			if (!res.ok) {
+				throw new Error(result.error || 'Import failed');
+			}
+
+			importMessage = {
+				type: 'success',
+				text: `Imported ${result.imported} set${result.imported !== 1 ? 's' : ''}${result.skipped > 0 ? `, ${result.skipped} skipped` : ''}`
+			};
+
+			// Refresh zone sets
+			await zoneSetsStore.load();
+		} catch (err) {
+			console.error('Import failed:', err);
+			importMessage = {
+				type: 'error',
+				text: err instanceof Error ? err.message : 'Import failed'
+			};
+		} finally {
+			importing = false;
+			input.value = '';
+			setTimeout(() => (importMessage = null), 5000);
+		}
+	}
+
 	// Confirm dialog state
 	let showDeleteConfirm = $state(false);
 	let pendingDeleteSet = $state<ZoneSet | null>(null);
@@ -116,12 +194,38 @@
 			{/if}
 
 			<div class="panel-footer">
-				<Button variant="ghost" size="sm" onclick={onCreateSet} class="w-full">
-					<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-						<path d="M12 5v14m-7-7h14" />
-					</svg>
-					New Set
-				</Button>
+				{#if importMessage}
+					<div class="import-message" class:success={importMessage.type === 'success'} class:error={importMessage.type === 'error'}>
+						{importMessage.text}
+					</div>
+				{/if}
+				<div class="footer-buttons">
+					<Button variant="ghost" size="sm" onclick={onCreateSet} class="flex-1">
+						<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<path d="M12 5v14m-7-7h14" />
+						</svg>
+						New
+					</Button>
+					<Button variant="ghost" size="sm" onclick={handleExport} disabled={exporting || sets.length === 0} class="flex-1">
+						<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M17 8l-5-5-5 5M12 3v12" />
+						</svg>
+						{exporting ? '...' : 'Export'}
+					</Button>
+					<Button variant="ghost" size="sm" onclick={triggerImport} disabled={importing} class="flex-1">
+						<svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+							<path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4M7 10l5 5 5-5M12 15V3" />
+						</svg>
+						{importing ? '...' : 'Import'}
+					</Button>
+				</div>
+				<input
+					bind:this={importInput}
+					type="file"
+					accept=".json"
+					class="hidden"
+					onchange={handleImport}
+				/>
 			</div>
 		</div>
 	{/if}
@@ -320,6 +424,33 @@
 	.panel-footer {
 		padding: 0.5rem;
 		border-top: 1px solid rgb(39 39 42);
+	}
+
+	.footer-buttons {
+		display: flex;
+		gap: 0.25rem;
+	}
+
+	.import-message {
+		padding: 0.375rem 0.5rem;
+		margin-bottom: 0.5rem;
+		border-radius: 0.375rem;
+		font-size: 0.75rem;
+		text-align: center;
+	}
+
+	.import-message.success {
+		background-color: rgba(34, 197, 94, 0.1);
+		color: rgb(74 222 128);
+	}
+
+	.import-message.error {
+		background-color: rgba(239, 68, 68, 0.1);
+		color: rgb(248 113 113);
+	}
+
+	.hidden {
+		display: none;
 	}
 
 	/* Context Menu */

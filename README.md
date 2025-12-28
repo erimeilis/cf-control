@@ -58,11 +58,14 @@ purge:
 
 1. Go to [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens)
 2. Click "Create Token" → "Create Custom Token"
-3. Add two permission rows:
-   - **Zone** → **Zone** → **Read**
-   - **Zone** → **Cache Purge** → **Purge**
+3. Add permission rows:
+   - **Zone** → **Zone** → **Read** (required)
+   - **Zone** → **Cache Purge** → **Purge** (required for cache purge)
+   - **Zone** → **Zone Settings** → **Edit** (optional, for Dev Mode & Attack Mode)
 4. Zone Resources: Include → All zones (or select specific zones)
 5. Click "Continue to summary" → "Create Token"
+
+> **Note**: Without the Zone Settings permission, Dev Mode and Under Attack Mode actions will be disabled in the web interface.
 
 ## Usage
 

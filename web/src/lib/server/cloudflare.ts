@@ -26,6 +26,21 @@ export interface PurgeResult {
 	error?: string;
 }
 
+export interface SettingResult {
+	zoneId: string;
+	zoneName: string;
+	success: boolean;
+	value?: string;
+	error?: string;
+}
+
+export type SecurityLevel = 'off' | 'essentially_off' | 'low' | 'medium' | 'high' | 'under_attack';
+
+export interface TokenPermissions {
+	canPurge: boolean;
+	canEditSettings: boolean;
+}
+
 export function parseTokens(cfTokensJson: string): AccountConfig[] {
 	try {
 		const parsed = JSON.parse(cfTokensJson || '[]');
@@ -149,4 +164,95 @@ export async function purgeUrls(
 			error: error instanceof Error ? error.message : 'Unknown error'
 		};
 	}
+}
+
+export async function setDevelopmentMode(
+	token: string,
+	zoneId: string,
+	zoneName: string,
+	enabled: boolean
+): Promise<SettingResult> {
+	const client = new Cloudflare({ apiToken: token });
+
+	try {
+		await client.zones.settings.edit('development_mode', {
+			zone_id: zoneId,
+			value: enabled ? 'on' : 'off'
+		});
+		return {
+			zoneId,
+			zoneName,
+			success: true,
+			value: enabled ? 'on' : 'off'
+		};
+	} catch (error) {
+		return {
+			zoneId,
+			zoneName,
+			success: false,
+			error: error instanceof Error ? error.message : 'Unknown error'
+		};
+	}
+}
+
+export async function setSecurityLevel(
+	token: string,
+	zoneId: string,
+	zoneName: string,
+	level: SecurityLevel
+): Promise<SettingResult> {
+	const client = new Cloudflare({ apiToken: token });
+
+	try {
+		await client.zones.settings.edit('security_level', {
+			zone_id: zoneId,
+			value: level
+		});
+		return {
+			zoneId,
+			zoneName,
+			success: true,
+			value: level
+		};
+	} catch (error) {
+		return {
+			zoneId,
+			zoneName,
+			success: false,
+			error: error instanceof Error ? error.message : 'Unknown error'
+		};
+	}
+}
+
+// Check if token has zone settings permission by trying to read a setting
+export async function checkZoneSettingsPermission(
+	token: string,
+	zoneId: string
+): Promise<boolean> {
+	const client = new Cloudflare({ apiToken: token });
+
+	try {
+		await client.zones.settings.get('development_mode', { zone_id: zoneId });
+		return true;
+	} catch {
+		return false;
+	}
+}
+
+// Check permissions for an account using a sample zone
+export async function getAccountPermissions(
+	account: AccountConfig,
+	sampleZoneId?: string
+): Promise<TokenPermissions> {
+	// If no sample zone provided, we can't check - assume basic permissions
+	if (!sampleZoneId) {
+		return { canPurge: true, canEditSettings: false };
+	}
+
+	const canEditSettings = await checkZoneSettingsPermission(account.token, sampleZoneId);
+
+	return {
+		canPurge: true, // If they can list zones, they likely have purge
+		canEditSettings
+	};
 }

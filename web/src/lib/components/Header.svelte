@@ -4,7 +4,7 @@
 	interface Props {
 		email?: string;
 		image?: string | null;
-		currentPage?: 'dashboard' | 'zones' | 'purge' | 'accounts' | 'admins';
+		currentPage?: 'dashboard' | 'zones' | 'purge' | 'accounts' | 'admins' | 'history';
 	}
 
 	let { email, image, currentPage }: Props = $props();
@@ -142,6 +142,14 @@
 						: 'text-zinc-500 hover:text-zinc-300'}"
 				>
 					Admins
+				</a>
+				<a
+					href="/history"
+					class="nav-link text-sm {currentPage === 'history'
+						? 'font-medium text-zinc-100'
+						: 'text-zinc-500 hover:text-zinc-300'}"
+				>
+					History
 				</a>
 			</div>
 		</nav>

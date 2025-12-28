@@ -1,7 +1,7 @@
 <script lang="ts">
 	import type { PageData } from './$types';
 	import { zonesStore, type Zone } from '$lib/stores/zones';
-	import { selectedZones, selectedCount, selectedArray, activeSetId } from '$lib/stores/selection';
+	import { selectedZones, selectedCount, selectedArray, activeSetId, lastClickedZoneId } from '$lib/stores/selection';
 	import { zoneSetsStore, type ZoneSet } from '$lib/stores/zoneSets';
 	import { Input, Select, Button, Checkbox } from '$lib/components/ui';
 	import SelectionBar from '$lib/components/zones/SelectionBar.svelte';
@@ -62,8 +62,13 @@
 		return selectionMap.has(zoneId);
 	}
 
-	function toggleZone(zone: Zone) {
-		selectedZones.toggle(zone);
+	function handleZoneClick(e: MouseEvent, zone: Zone) {
+		if (e.shiftKey && lastClicked) {
+			// Shift+click: select range from last clicked to current
+			selectedZones.selectRange(filteredZones, lastClicked, zone.id);
+		} else {
+			selectedZones.toggle(zone);
+		}
 	}
 
 	function toggleAll() {
@@ -86,6 +91,7 @@
 	const allZones = $derived(resolvedZones.length > 0 ? resolvedZones : cached || []);
 	const currentSelection = $derived($selectedArray);
 	const currentActiveSetId = $derived($activeSetId);
+	const lastClicked = $derived($lastClickedZoneId);
 
 	function openSaveSetForm() {
 		if (currentActiveSetId) {
@@ -114,7 +120,27 @@
 		showSetForm = false;
 		editingSet = null;
 	}
+
+	function handleKeyDown(e: KeyboardEvent) {
+		// Don't trigger if user is typing in an input
+		if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+			return;
+		}
+
+		// Ctrl/Cmd+A: Select all filtered zones
+		if ((e.ctrlKey || e.metaKey) && e.key === 'a') {
+			e.preventDefault();
+			selectedZones.selectMany(filteredZones);
+		}
+
+		// Escape: Clear selection
+		if (e.key === 'Escape' && selCount > 0) {
+			selectedZones.clear();
+		}
+	}
 </script>
+
+<svelte:window onkeydown={handleKeyDown} />
 
 <svelte:head>
 	<title>Zones - CF Control</title>
@@ -216,11 +242,11 @@
 								{@const filtered = filterZones(zones)}
 								{#each filtered as zone}
 									<tr
-										class="cursor-pointer {isSelected(zone.id) ? 'bg-primary/5 hover:bg-primary/10' : 'bg-zinc-900/50 hover:bg-zinc-900'}"
-										onclick={() => toggleZone(zone)}
+										class="cursor-pointer select-none {isSelected(zone.id) ? 'bg-primary/5 hover:bg-primary/10' : 'bg-zinc-900/50 hover:bg-zinc-900'}"
+										onclick={(e) => handleZoneClick(e, zone)}
 									>
-										<td class="w-10 px-4 py-2.5" onclick={(e) => e.stopPropagation()}>
-											<Checkbox checked={isSelected(zone.id)} onchange={() => toggleZone(zone)} />
+										<td class="w-10 px-4 py-2.5" onclick={(e) => { e.stopPropagation(); handleZoneClick(e, zone); }}>
+											<Checkbox checked={isSelected(zone.id)} />
 										</td>
 										<td class="whitespace-nowrap px-4 py-2.5 font-medium text-zinc-100">{zone.name}</td>
 										<td class="hidden whitespace-nowrap px-4 py-2.5 text-sm text-zinc-400 sm:table-cell">{zone.account}</td>
