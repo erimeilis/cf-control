@@ -20,7 +20,9 @@
 							? 'admins'
 							: $page.url.pathname.startsWith('/history')
 								? 'history'
-								: undefined
+								: $page.url.pathname.startsWith('/schedules')
+									? 'schedules'
+									: undefined
 	);
 	const showHeader = $derived(!authPages.includes($page.url.pathname) && data.user);
 </script>

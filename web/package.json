@@ -7,7 +7,8 @@
     "dev": "node scripts/dev.js",
     "dev:wrangler": "wrangler dev --port 5173",
     "dev:vite": "vite dev",
-    "build": "vite build",
+    "build": "node scripts/build.js",
+    "build:vite": "vite build",
     "preview": "wrangler pages dev .svelte-kit/cloudflare",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch"
@@ -15,7 +16,9 @@
   "dependencies": {
     "better-auth": "^1.4.9",
     "cloudflare": "^5.2.0",
-    "drizzle-orm": "^0.45.1"
+    "croner": "^9.1.0",
+    "drizzle-orm": "^0.45.1",
+    "resend": "^6.6.0"
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^4.20251225.0",

@@ -1,0 +1,38 @@
+name = "cf-control-scheduler"
+main = "src/index.ts"
+compatibility_date = "2025-01-01"
+compatibility_flags = ["nodejs_compat"]
+
+# Local development port (different from web worker)
+[dev]
+port = 5174
+
+[observability]
+enabled = true
+head_sampling_rate = 1
+
+# D1 Database binding (shared with main app)
+[[d1_databases]]
+binding = "DB"
+database_name = "cf-control-db"
+database_id = "{{D1_DATABASE_ID}}"
+
+# Queue producer (to send messages to itself for processing)
+[[queues.producers]]
+binding = "SCHEDULED_ACTIONS_QUEUE"
+queue = "cf-control-scheduled-actions"
+
+# Queue consumer (processes scheduled action execution)
+[[queues.consumers]]
+queue = "cf-control-scheduled-actions"
+max_batch_size = 10
+max_retries = 3
+dead_letter_queue = "cf-control-scheduled-actions-dlq"
+
+# Cron trigger (runs every minute to check for due schedules)
+[triggers]
+crons = ["* * * * *"]
+
+# Environment variables
+[vars]
+BASE_URL = "{{BASE_URL}}"

@@ -17,6 +17,7 @@ import { fileURLToPath } from 'url'
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = resolve(__dirname, '..')
 const WEB_DIR = resolve(ROOT_DIR, 'web')
+const PERSIST_DIR = resolve(ROOT_DIR, '.wrangler/state')
 
 // Colors for console output
 const colors = {
@@ -52,7 +53,12 @@ async function main() {
   log(`  Environment: ${env}`, 'cyan')
 
   try {
-    const flags = isLocal ? '--local' : isPreview ? '--preview' : '--remote'
+    // For local dev, use --persist-to to match the shared state directory
+    const flags = isLocal
+      ? `--local --persist-to "${PERSIST_DIR}"`
+      : isPreview
+        ? '--preview'
+        : '--remote'
 
     log(`\n  Applying migrations...`, 'cyan')
     execSync(

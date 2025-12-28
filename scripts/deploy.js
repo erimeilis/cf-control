@@ -291,6 +291,8 @@ async function uploadSecrets(env) {
     BETTER_AUTH_SECRET: env.BETTER_AUTH_SECRET,
     ADMIN_EMAILS: env.ADMIN_EMAILS,
     CF_TOKENS: env.CF_TOKENS,
+    RESEND_API_KEY: env.RESEND_API_KEY,
+    FROM_EMAIL: env.FROM_EMAIL,
   }
 
   // Filter out empty/placeholder secrets

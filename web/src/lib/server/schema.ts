@@ -101,3 +101,61 @@ export const actionHistory = sqliteTable('actionHistory', {
 	details: text('details'),
 	createdAt: integer('createdAt', { mode: 'timestamp' }).notNull()
 })
+
+// Scheduled Actions: Cron-like scheduling for mass zone actions
+export const scheduledActions = sqliteTable('scheduledActions', {
+	id: text('id').primaryKey(),
+	userId: text('userId').notNull().references(() => user.id),
+	name: text('name').notNull(),
+	description: text('description'),
+
+	// What to execute
+	actionType: text('actionType').notNull(),
+	actionOptions: text('actionOptions'), // JSON
+
+	// Target zones
+	zoneSetId: text('zoneSetId').references(() => zoneSets.id),
+	zoneIds: text('zoneIds'), // JSON array
+
+	// Schedule definition
+	scheduleType: text('scheduleType').notNull(), // 'once' | 'recurring'
+	cronExpression: text('cronExpression'),
+	runAt: integer('runAt', { mode: 'timestamp' }),
+	timezone: text('timezone').default('UTC'),
+
+	// State tracking
+	enabled: integer('enabled', { mode: 'boolean' }).default(true),
+	lastRunAt: integer('lastRunAt', { mode: 'timestamp' }),
+	lastRunStatus: text('lastRunStatus'), // 'success' | 'partial' | 'failed'
+	nextRunAt: integer('nextRunAt', { mode: 'timestamp' }).notNull(),
+	runCount: integer('runCount').default(0),
+
+	// Notification preferences
+	notifyOnFailure: integer('notifyOnFailure', { mode: 'boolean' }).default(true),
+	notifyOnSuccess: integer('notifyOnSuccess', { mode: 'boolean' }).default(false),
+	notifyEmail: text('notifyEmail'),
+
+	// Metadata
+	createdAt: integer('createdAt', { mode: 'timestamp' }).notNull(),
+	updatedAt: integer('updatedAt', { mode: 'timestamp' }).notNull()
+})
+
+// Scheduled Action Runs: Execution history for each run
+export const scheduledActionRuns = sqliteTable('scheduledActionRuns', {
+	id: text('id').primaryKey(),
+	scheduledActionId: text('scheduledActionId').notNull().references(() => scheduledActions.id),
+
+	// Timing
+	startedAt: integer('startedAt', { mode: 'timestamp' }).notNull(),
+	completedAt: integer('completedAt', { mode: 'timestamp' }),
+
+	// Results
+	status: text('status').notNull(), // 'pending' | 'running' | 'success' | 'partial' | 'failed'
+	zoneCount: integer('zoneCount'),
+	successCount: integer('successCount'),
+	errorCount: integer('errorCount'),
+	errorDetails: text('errorDetails'), // JSON
+
+	// Metadata
+	triggeredBy: text('triggeredBy').default('cron') // 'cron' | 'manual'
+})

@@ -154,7 +154,9 @@ function startViteBuildWatch() {
 function startWranglerDev() {
   logStep('3/4', 'Starting wrangler dev...');
 
-  const wrangler = spawn('npx', ['wrangler', 'dev', '--port', '5173'], {
+  // --test-scheduled enables /__scheduled endpoint for testing cron handlers
+  // Queues work locally when producer and consumer are in same dev session
+  const wrangler = spawn('npx', ['wrangler', 'dev', '--port', '5173', '--test-scheduled'], {
     cwd: ROOT_DIR,
     stdio: 'inherit',
     shell: true,
@@ -193,7 +195,8 @@ async function main() {
     // Step 3: Start wrangler dev
     logStep('4/4', 'Development server ready!');
     log('\n  📍 Local:   http://localhost:5173', 'green');
-    log('  🔄 Watching for file changes...\n', 'cyan');
+    log('  🔄 Watching for file changes...', 'cyan');
+    log('  ⏰ Test cron: curl http://localhost:5173/__scheduled\n', 'cyan');
 
     startWranglerDev();
 

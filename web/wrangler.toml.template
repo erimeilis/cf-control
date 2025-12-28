@@ -4,6 +4,10 @@ compatibility_date = "2025-01-01"
 compatibility_flags = ["nodejs_compat"]
 assets = { directory = ".svelte-kit/cloudflare", binding = "ASSETS" }
 
+# Local development port
+[dev]
+port = 5173
+
 # Environment variables (non-secrets)
 [vars]
 BASE_URL = "{{BASE_URL}}"
@@ -22,6 +26,12 @@ preview_id = "{{KV_NAMESPACE_PREVIEW_ID}}"
 [observability]
 enabled = true
 head_sampling_rate = 1
+
+# Queue producer - allows web app to trigger scheduled actions
+# The scheduler worker handles cron and queue consumption
+[[queues.producers]]
+binding = "SCHEDULED_ACTIONS_QUEUE"
+queue = "cf-control-scheduled-actions"
 
 # Routes are added by deploy script from BASE_URL in .env
 {{ROUTES}}
