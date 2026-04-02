@@ -12,6 +12,6 @@
     "db:migrate:prod": "node scripts/apply-migrations.js"
   },
   "devDependencies": {
-    "wrangler": "^4.0.0"
+    "wrangler": "^4.61.1"
   }
 }
